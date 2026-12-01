@@ -1,0 +1,42 @@
+# In: the page through Traefik, and Prometheus. Out: DNS, Home Assistant, and
+# traces to the collector. HA runs with host networking on brick2000, so it's
+# reached at brick2000's own address (the Service forwards there), not a pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ha-shopping
+  namespace: ha-shopping
+spec:
+  podSelector:
+    matchLabels:
+      app: ha-shopping
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels: {kubernetes.io/metadata.name: kube-system}
+      podSelector:
+        matchLabels: {app.kubernetes.io/name: traefik}
+    - namespaceSelector:
+        matchLabels: {kubernetes.io/metadata.name: monitoring}
+    ports:
+    - port: 8080
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels: {kubernetes.io/metadata.name: kube-system}
+      podSelector:
+        matchLabels: {k8s-app: kube-dns}
+    ports:
+    - {protocol: UDP, port: 53}
+    - {protocol: TCP, port: 53}
+  - to:
+    - ipBlock:
+        cidr: 192.168.1.170/32  # brick2000: Home Assistant (hostNetwork)
+    ports:
+    - {protocol: TCP, port: 8123}
+  - to:
+    - namespaceSelector:
+        matchLabels: {kubernetes.io/metadata.name: monitoring}
+    ports:
+    - {protocol: TCP, port: 4317}

@@ -1,0 +1,15 @@
+# Prometheus scrapes /metrics (brick-observe: requests by route and code, and
+# the calls to Home Assistant). Counts only, no item names.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: ha-shopping
+  namespace: ha-shopping
+spec:
+  selector:
+    matchLabels:
+      app: ha-shopping
+  podMetricsEndpoints:
+  - port: http
+    path: /metrics
+    interval: 30s

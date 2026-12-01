@@ -1,0 +1,16 @@
+# The app's memory beside Home Assistant's list: section picks and how often
+# each thing is bought (store.json, a few kilobytes). local-path, so it lives
+# on brick2000's NVMe like every other PV. Argo CD never prunes or deletes it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ha-shopping-data
+  namespace: ha-shopping
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 64Mi

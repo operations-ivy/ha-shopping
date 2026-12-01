@@ -1,0 +1,75 @@
+# The shopping list page and its API. Home Assistant keeps the list
+# (todo.shopping_list); this pod reads and changes it with the "Shopping"
+# user's token, follows it over HA's websocket, and keeps its own small store.
+# One pod: the store is a ReadWriteOnce volume on brick2000, so Recreate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ha-shopping
+  namespace: ha-shopping
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ha-shopping
+  template:
+    metadata:
+      labels:
+        app: ha-shopping
+    spec:
+      nodeSelector:
+        chuck.io/storage-node: "true"  # the volume is on brick2000
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: shopping
+        image: whitepatrick/ha-shopping
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+        env:
+        - name: HA_URL
+          value: http://home-assistant.home-assistant.svc.cluster.local
+        - name: HA_TOKEN
+          valueFrom:
+            secretKeyRef: {name: ha-shopping, key: ha-token}
+        - name: HA_ENTITY
+          value: todo.shopping_list
+        - name: DATA_DIR
+          value: /data
+        - name: PUBLIC_URL
+          value: https://shopping.brick.nozdormu.cloud/
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "http://otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:4317"
+        - name: LOG_FORMAT
+          value: json
+        readinessProbe:
+          httpGet: {path: /health, port: http}
+        livenessProbe:
+          httpGet: {path: /health, port: http}
+          periodSeconds: 30
+        resources:
+          requests: {cpu: 20m, memory: 64Mi}
+          limits: {memory: 256Mi}
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: ha-shopping-data

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopping list: fridge card</title>
+<style>
+/* A card to print and stick on the fridge: black on white so it prints and scans well. */
+@font-face { font-family: "Terminus"; src: url("/static/fonts/terminus.woff2") format("woff2"); }
+body { margin: 0; font-family: "Terminus", ui-monospace, monospace; background: #fff; color: #000; }
+.card { width: 3.5in; margin: .5in auto; padding: .2in; border: 2px dashed #888; text-align: center; }
+h1 { font-size: 22px; letter-spacing: 2px; margin: 0 0 6px; }
+img { width: 2.6in; height: 2.6in; }
+p { font-size: 14px; margin: 6px 0 0; }
+@media print { .card { margin: 0 auto; } .noprint { display: none; } }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>SHOPPING LIST</h1>
+  <img src="/qr.svg" alt="QR code for the shopping list">
+  <p>Point the iPhone camera here, tap the link.<br>Home Wi-Fi only.</p>
+</div>
+<p class="noprint" style="text-align:center"><button onclick="print()">Print</button></p>
+</body>
+</html>

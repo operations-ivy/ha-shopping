@@ -1,0 +1,19 @@
+[tool.poetry]
+name = "ha-shopping"
+version = "0.1.0"
+description = "A shopping list front end for Home Assistant's todo.shopping_list, for phones and desktops"
+authors = ["Patrick White <whitep@alumni.vcu.edu>"]
+packages = [{ include = "ha_shopping" }]
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.14"
+flask = "^3.1.0"
+requests = "^2.32.3"
+websocket-client = "^1.8.0"
+pyyaml = "^6.0.2"
+segno = "^1.6.1"
+brick-observe = { git = "https://github.com/operations-ivy/brick-observe.git", tag = "v0.1.1", extras = ["flask", "requests"] }
+
+[build-system]
+requires = ["poetry-core>=1.9.0"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,42 @@
+# Store sections, in walking order, and the words that put an item in one.
+# An item goes to the first section with a word that matches a whole word of
+# its name ("ice cream" before "cream"): put longer phrases first. Anything
+# unmatched goes to "other". A section picked on the page for an item wins
+# over this list from then on (kept in the app's store, not here).
+sections:
+  - name: produce
+    words: [apple, apples, banana, bananas, lettuce, spinach, kale, tomato, tomatoes, onion, onions,
+            garlic, potato, potatoes, carrot, carrots, celery, pepper, peppers, cucumber, avocado,
+            avocados, lemon, lemons, lime, limes, orange, oranges, grapes, berries, strawberries,
+            blueberries, raspberries, broccoli, cauliflower, zucchini, mushrooms, cilantro, parsley,
+            basil, ginger, salad, fruit, vegetables, veggies, corn, squash, melon, watermelon, pears,
+            peaches, cabbage, asparagus, green beans, scallions, jalapeno, herbs]
+  - name: bakery
+    words: [bread, bagels, bagel, buns, rolls, tortillas, muffins, croissants, pita, baguette, cake]
+  - name: meat & fish
+    words: [chicken, beef, ground beef, pork, bacon, sausage, sausages, turkey, ham, steak, salmon,
+            tuna steak, shrimp, fish, lamb, hot dogs, deli meat, salami, meatballs]
+  - name: dairy & eggs
+    words: [ice cream, milk, eggs, egg, butter, cheese, yogurt, yoghurt, cream, sour cream,
+            cream cheese, half and half, creamer, cottage cheese, mozzarella, cheddar, parmesan]
+  - name: frozen
+    words: [frozen, pizza, ice, popsicles, waffles, fries, frozen peas]
+  - name: pantry
+    words: [rice, pasta, spaghetti, noodles, flour, sugar, salt, oil, olive oil, vinegar, beans,
+            canned, soup, broth, stock, cereal, oats, oatmeal, peanut butter, jelly, jam, honey,
+            syrup, sauce, tomato sauce, ketchup, mustard, mayo, mayonnaise, spices, cinnamon,
+            baking soda, baking powder, crackers, nuts, tea, coffee, tuna, salsa, chips]
+  - name: snacks & drinks
+    words: [cookies, candy, chocolate, popcorn, pretzels, soda, juice, water, sparkling water,
+            seltzer, beer, wine, snacks, granola bars, gatorade]
+  - name: household
+    words: [paper towels, toilet paper, tissues, napkins, trash bags, foil, aluminum foil,
+            plastic wrap, dish soap, detergent, laundry, bleach, sponges, batteries, light bulbs,
+            ziploc, bags, cleaner]
+  - name: personal care
+    words: [shampoo, conditioner, soap, toothpaste, toothbrush, deodorant, razors, lotion,
+            sunscreen, floss, vitamins, medicine, tylenol, advil, bandaids, band-aids]
+  - name: pets
+    words: [dog food, cat food, cat litter, litter, treats, dog treats]
+  - name: baby
+    words: [diapers, wipes, formula, baby food]
