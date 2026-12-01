@@ -8,11 +8,14 @@ a voice assistant) changing the list.
 
 from __future__ import annotations
 
+import contextlib
+import itertools
 import json
 import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import brick_observe
 import requests
@@ -49,14 +52,18 @@ class HomeAssistant:
         self.session = requests.Session()
         self.session.headers["Authorization"] = f"Bearer {token}"
 
-    def _call(self, service: str, response: bool = False, **data) -> dict:
-        url = f"{self.url}/api/services/todo/{service}" + ("?return_response" if response else "")
-        reply = self.session.post(url, json={"entity_id": self.entity_id, **data}, timeout=self.timeout)
+    def _call(self, service: str, *, return_response: bool = False, **data: Any) -> Any:
+        reply = self.session.post(
+            f"{self.url}/api/services/todo/{service}",
+            params={"return_response": ""} if return_response else None,
+            json={"entity_id": self.entity_id, **data},
+            timeout=self.timeout,
+        )
         reply.raise_for_status()
         return reply.json()
 
     def items(self) -> list[Item]:
-        body = self._call("get_items", response=True)
+        body = self._call("get_items", return_response=True)
         return [Item.from_ha(raw) for raw in body["service_response"][self.entity_id]["items"]]
 
     def add(self, summary: str) -> None:
@@ -88,9 +95,12 @@ class Watcher:
         self.token = token
         self.entity_id = entity_id
         self.on_change = on_change
+        # Written by the watcher's thread, read by Flask's: single reference
+        # assignments, so no lock.
         self.items: list[Item] | None = None
         self.connected = False
         self._stop = threading.Event()
+        self._delay = 1.0
 
     def start(self) -> threading.Thread:
         thread = threading.Thread(target=self._run, name="ha-watcher", daemon=True)
@@ -101,38 +111,34 @@ class Watcher:
         self._stop.set()
 
     def _run(self) -> None:
-        delay = 1.0
         while not self._stop.is_set():
             try:
                 self._follow()
-                delay = 1.0
-            except Exception as error:  # any failure: log, wait, reconnect
-                log.warning("home assistant websocket dropped", error=str(error), retry_in=delay)
+            except Exception:  # any failure: log, wait, reconnect
+                log.warning("home assistant websocket dropped", retry_in=self._delay, exc_info=True)
             self.connected = False
-            self._stop.wait(delay)
-            delay = min(delay * 2, 60.0)
+            self._stop.wait(self._delay)
+            self._delay = min(self._delay * 2, 60.0)
 
     def _follow(self) -> None:
-        conn = websocket.create_connection(self.ws_url, timeout=90)
-        try:
+        ids = itertools.count(1)  # HA wants increasing ids on each connection
+        with contextlib.closing(websocket.create_connection(self.ws_url, timeout=90)) as conn:
             self._handshake(conn)
-            conn.send(json.dumps({"id": 1, "type": "todo/item/subscribe", "entity_id": self.entity_id}))
+            conn.send(json.dumps({"id": next(ids), "type": "todo/item/subscribe", "entity_id": self.entity_id}))
             self.connected = True
+            self._delay = 1.0  # a good connection resets the backoff
             log.info("following the list", entity_id=self.entity_id)
             last_ping = time.monotonic()
             conn.settimeout(30)
             while not self._stop.is_set():
+                if time.monotonic() - last_ping > 30:
+                    conn.send(json.dumps({"id": next(ids), "type": "ping"}))
+                    last_ping = time.monotonic()
                 try:
                     message = json.loads(conn.recv())
                 except websocket.WebSocketTimeoutException:
-                    message = None
-                if message:
-                    self._handle(message)
-                if time.monotonic() - last_ping > 30:
-                    conn.send(json.dumps({"id": 2 + int(last_ping), "type": "ping"}))
-                    last_ping = time.monotonic()
-        finally:
-            conn.close()
+                    continue
+                self._handle(message)
 
     def _handshake(self, conn: websocket.WebSocket) -> None:
         hello = json.loads(conn.recv())

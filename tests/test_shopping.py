@@ -151,6 +151,15 @@ class TestApp(unittest.TestCase):
         self.client.post("/api/items", json={"text": "Bread"})
         self.assertEqual(json.loads(q.get(timeout=1))["items"][0]["summary"], "Bread")
 
+    def test_a_stalled_page_blocks_no_one(self):
+        stalled = self.hub.subscribe()
+        for n in range(60):  # past the queue's 50: must not block
+            self.hub.publish(str(n))
+        self.assertEqual(stalled.qsize(), 50)
+        fresh = self.hub.subscribe()
+        self.hub.publish("next")
+        self.assertEqual(fresh.get(timeout=1), "next")
+
     def test_page_qr_and_health(self):
         self.assertEqual(self.client.get("/").status_code, 200)
         self.assertEqual(self.client.get("/qr").status_code, 200)

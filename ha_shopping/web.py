@@ -7,7 +7,8 @@ import json
 import queue
 import re
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import brick_observe
 import segno
@@ -21,23 +22,27 @@ log = brick_observe.get_logger(__name__)
 
 # "milk, eggs; bread" or one per line: three items. Not "and": "half and half".
 SPLIT = re.compile(r"\s*[,;\n]\s*")
+STATIC = Path(__file__).parent / "static"
 
 
 def split_items(text: str) -> list[str]:
-    return [part.strip(" .") for part in SPLIT.split(text) if part.strip(" .")]
+    return [name for part in SPLIT.split(text) if (name := part.strip(" ."))]
 
 
 class Hub:
     """Fans each new list out to every open page (one queue per page)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._lock = threading.Lock()
         self._queues: set[queue.Queue[str]] = set()
 
     def publish(self, payload: str) -> None:
         with self._lock:
             for q in self._queues:
-                q.put(payload)
+                try:
+                    q.put_nowait(payload)
+                except queue.Full:
+                    pass  # a stalled page: each event is the whole list, so it catches up on the next
 
     def subscribe(self) -> queue.Queue[str]:
         q: queue.Queue[str] = queue.Queue(maxsize=50)
@@ -58,8 +63,13 @@ class Hub:
 class ShoppingList:
     """The list as the page sees it: HA's items with sections, plus suggestions."""
 
-    def __init__(self, ha: HomeAssistant, store: Store, aisles: Aisles, hub: Hub):
-        self.ha, self.store, self.aisles, self.hub = ha, store, aisles, hub
+    def __init__(self, ha: HomeAssistant, store: Store, aisles: Aisles, hub: Hub) -> None:
+        self.ha = ha
+        self.store = store
+        self.aisles = aisles
+        self.hub = hub
+        # Written by Flask's threads and the watcher's: one reference assignment
+        # at a time, so no lock is needed.
         self.cached: list[Item] | None = None
 
     def items(self) -> list[Item]:
@@ -131,10 +141,10 @@ class ShoppingList:
         abort(404, "no such item")
 
 
-def create_app(shopping: ShoppingList, watcher_connected=lambda: True, public_url: str = "") -> Flask:
+def create_app(shopping: ShoppingList, watcher_connected: Callable[[], bool] = lambda: True,
+               public_url: str = "") -> Flask:
     app = Flask(__name__, static_folder=None)
     brick_observe.flask.instrument(app)
-    static = __file__.rsplit("/", 1)[0] + "/static"
 
     def after_change() -> None:
         if not watcher_connected():
@@ -142,16 +152,16 @@ def create_app(shopping: ShoppingList, watcher_connected=lambda: True, public_ur
 
     @app.get("/")
     def page():
-        return send_from_directory(static, "index.html")
+        return send_from_directory(STATIC, "index.html")
 
     @app.get("/static/<path:name>")
     def assets(name: str):
-        return send_from_directory(static, name)
+        return send_from_directory(STATIC, name)
 
     @app.get("/qr")
     def qr_page():
         """A printable card for the fridge: the page's address as a QR code."""
-        return send_from_directory(static, "qr.html")
+        return send_from_directory(STATIC, "qr.html")
 
     @app.get("/qr.svg")
     def qr_svg():

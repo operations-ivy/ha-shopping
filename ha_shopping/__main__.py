@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 import brick_observe
 
@@ -32,14 +33,16 @@ def main() -> None:
     data_dir = Path(os.environ.get("DATA_DIR", "/data"))
     data_dir.mkdir(parents=True, exist_ok=True)
 
-    brick_observe.instrument_requests({url.split("//", 1)[-1].split("/")[0].split(":")[0]: "home-assistant"})
-    shopping = ShoppingList(HomeAssistant(url, token, entity), Store(data_dir / "store.json"), Aisles.load(), Hub())
+    public_url = os.environ.get("PUBLIC_URL", "")
+    port = int(os.environ.get("PORT", "8080"))
+
+    brick_observe.instrument_requests({urlparse(url).hostname: "home-assistant"})
+    ha = HomeAssistant(url, token, entity)
+    shopping = ShoppingList(ha, Store(data_dir / "store.json"), Aisles.load(), Hub())
     watcher = Watcher(url, token, entity, on_change=shopping.changed)
     watcher.start()
 
-    app = create_app(shopping, watcher_connected=lambda: watcher.connected,
-                     public_url=os.environ.get("PUBLIC_URL", ""))
-    port = int(os.environ.get("PORT", "8080"))
+    app = create_app(shopping, watcher_connected=lambda: watcher.connected, public_url=public_url)
     log.info("serving", port=port, entity_id=entity)
     app.run(host="0.0.0.0", port=port, threaded=True)
 

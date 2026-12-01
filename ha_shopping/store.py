@@ -5,7 +5,6 @@ atomically; a missing or unreadable file starts empty."""
 from __future__ import annotations
 
 import json
-import os
 import threading
 from pathlib import Path
 
@@ -28,19 +27,21 @@ class Store:
     def _load(self) -> None:
         try:
             data = json.loads(self.path.read_text())
+            picked = dict(data.get("picked", {}))
+            bought = {k: int(v) for k, v in data.get("bought", {}).items()}
+            names = dict(data.get("names", {}))
         except FileNotFoundError:
             return
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, TypeError, AttributeError) as error:
             log.warning("store unreadable, starting empty", path=str(self.path), error=str(error))
             return
-        self.picked = dict(data.get("picked", {}))
-        self.bought = {k: int(v) for k, v in data.get("bought", {}).items()}
-        self.names = dict(data.get("names", {}))
+        self.picked, self.bought, self.names = picked, bought, names
 
     def _save(self) -> None:
+        """Write the file atomically. The caller holds the lock."""
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps({"picked": self.picked, "bought": self.bought, "names": self.names}, indent=1))
-        os.replace(tmp, self.path)
+        tmp.replace(self.path)
 
     def pick(self, name: str, section: str) -> None:
         with self._lock:
