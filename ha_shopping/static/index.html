@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shopping">
+<title>Shopping list</title>
+<style>
+/* Retro CRT (homelab-context docs/theme.md). Terminus: SIL OFL, static/fonts/OFL.txt. */
+@font-face { font-family: "Terminus"; src: url("/static/fonts/terminus.woff2") format("woff2"); font-display: swap; }
+:root {
+  --bg: #111318; --surface: #161b24; --raised: #1a202b; --text: #93b3d7; --dim: #5a6a80;
+  --border: #3a4350; --blue: #3e9fe1; --violet: #9b60e4; --ok: #6fb3a0; --warn: #cfd2a8; --err: #c25f73;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 18px/1.35 "Terminus", ui-monospace, monospace; min-height: 100vh;
+       padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(24px + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+main { max-width: 760px; margin: 0 auto; padding: 0 12px; }
+header { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0 10px;
+         border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+h1 { font-size: 24px; margin: 0; letter-spacing: 2px; color: var(--blue); font-weight: normal; }
+#status { font-size: 14px; color: var(--dim); }
+#status.live::before { content: "\25cf "; color: var(--ok); }
+#status.down::before { content: "\25cf "; color: var(--err); }
+form { display: flex; gap: 8px; position: sticky; top: 0; background: var(--bg); padding: 8px 0; z-index: 2; }
+input[type=text] { flex: 1; min-width: 0; font: inherit; font-size: 18px; color: var(--text); background: var(--surface);
+                   border: 1px solid var(--border); padding: 10px 12px; border-radius: 4px; }
+input[type=text]:focus { outline: none; border-color: var(--blue); }
+button { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--border);
+         border-radius: 4px; min-height: 44px; padding: 0 14px; cursor: pointer; }
+button:active { border-color: var(--blue); }
+button.add { color: var(--bg); background: var(--blue); border-color: var(--blue); font-size: 22px; min-width: 52px; }
+.hint { font-size: 14px; color: var(--dim); margin: 2px 0 14px; }
+h2 { font-size: 15px; font-weight: normal; color: var(--violet); text-transform: uppercase; letter-spacing: 2px;
+     margin: 18px 0 6px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border);
+     border-radius: 4px; margin-bottom: 6px; min-height: 52px; padding: 0 6px 0 0; }
+.check { width: 52px; min-height: 52px; border: 0; background: none; font-size: 26px; color: var(--blue); padding: 0; }
+.name { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 8px 0; }
+.sect { font-size: 13px; color: var(--dim); min-height: 36px; padding: 0 8px; background: none; }
+.del { font-size: 18px; color: var(--dim); min-height: 36px; padding: 0 10px; background: none; border-color: transparent; }
+.done .name { color: var(--dim); text-decoration: line-through; }
+.done .check { color: var(--ok); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 40px; color: var(--text); background: var(--surface); }
+.chips button::before { content: "+ "; color: var(--blue); }
+.row { display: flex; justify-content: space-between; align-items: baseline; }
+.row button { min-height: 36px; font-size: 14px; color: var(--dim); }
+.empty { color: var(--dim); padding: 18px 0; text-align: center; }
+dialog { background: var(--raised); color: var(--text); border: 1px solid var(--blue); border-radius: 6px; padding: 14px;
+         max-width: 92vw; }
+dialog::backdrop { background: rgba(0, 0, 0, .6); }
+dialog h3 { margin: 0 0 10px; font-weight: normal; color: var(--violet); }
+dialog .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+#error { color: var(--err); min-height: 1.2em; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>SHOPPING LIST</h1><span id="status">connecting</span></header>
+  <form id="add" autocomplete="off">
+    <input id="text" type="text" placeholder="Add items: milk, eggs, bread" enterkeyhint="done" aria-label="Add items">
+    <button class="add" aria-label="Add">+</button>
+  </form>
+  <div class="hint">Commas or new lines add several at once. Tap a section label to move an item.</div>
+  <div id="error" role="status"></div>
+  <div id="list"></div>
+  <section id="again-box" hidden><h2>Buy again</h2><div id="again" class="chips"></div></section>
+  <section id="bought-box" hidden>
+    <div class="row"><h2>Bought</h2><button id="clear">Clear bought</button></div>
+    <ul id="bought"></ul>
+  </section>
+</main>
+<dialog id="move"><h3 id="move-title">Move to</h3><div id="choices" class="choices"></div>
+  <p><button id="move-cancel">Cancel</button></p></dialog>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let state = { sections: [], items: [], suggestions: [] };
+
+async function api(method, path, body) {
+  const reply = await fetch(path, { method, headers: { "Content-Type": "application/json" },
+                                    body: body === undefined ? undefined : JSON.stringify(body) });
+  if (!reply.ok) throw new Error((await reply.text()) || reply.statusText);
+  return reply.json();
+}
+function act(promise) {
+  $("error").textContent = "";
+  promise.catch((e) => { $("error").textContent = "Couldn't reach Home Assistant: " + e.message.slice(0, 120); });
+}
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+function itemRow(item) {
+  const li = el("li", { className: item.done ? "done" : "" });
+  li.append(
+    el("button", { className: "check", textContent: item.done ? "☑" : "☐",
+                   ariaLabel: (item.done ? "Put back " : "Got ") + item.summary,
+                   onclick: () => act(api("PATCH", "/api/items/" + item.uid, { done: !item.done })) }),
+    el("span", { className: "name", textContent: item.summary }),
+  );
+  if (!item.done) li.append(el("button", { className: "sect", textContent: item.section,
+                                            onclick: () => pickSection(item) }));
+  li.append(el("button", { className: "del", textContent: "✕", ariaLabel: "Delete " + item.summary,
+                           onclick: () => act(api("DELETE", "/api/items/" + item.uid)) }));
+  return li;
+}
+function render() {
+  const open = state.items.filter((i) => !i.done), done = state.items.filter((i) => i.done);
+  const list = $("list");
+  list.replaceChildren();
+  if (!open.length) list.append(el("div", { className: "empty", textContent: "Nothing to buy." }));
+  for (const section of state.sections) {
+    const here = open.filter((i) => i.section === section);
+    if (!here.length) continue;
+    list.append(el("h2", { textContent: section }), el("ul", {}, ...here.map(itemRow)));
+  }
+  $("bought-box").hidden = !done.length;
+  $("bought").replaceChildren(...done.map(itemRow));
+  $("again-box").hidden = !state.suggestions.length;
+  $("again").replaceChildren(...state.suggestions.map((name) =>
+    el("button", { textContent: name, onclick: () => act(api("POST", "/api/items", { text: name })) })));
+}
+function pickSection(item) {
+  $("move-title").textContent = "Move “" + item.summary + "” to";
+  $("choices").replaceChildren(...state.sections.map((s) => el("button", {
+    textContent: s, onclick: () => { $("move").close(); act(api("PATCH", "/api/items/" + item.uid, { section: s })); } })));
+  $("move").showModal();
+}
+$("move-cancel").onclick = () => $("move").close();
+$("add").onsubmit = (event) => {
+  event.preventDefault();
+  const text = $("text").value.trim();
+  if (!text) return;
+  $("text").value = "";
+  act(api("POST", "/api/items", { text }));
+};
+$("clear").onclick = () => act(api("POST", "/api/clear-done"));
+
+function connect() {
+  const events = new EventSource("/api/events");
+  events.addEventListener("list", (e) => {
+    state = JSON.parse(e.data);
+    $("status").className = "live"; $("status").textContent = "live";
+    render();
+    localStorage.setItem("last-list", e.data);
+  });
+  events.onerror = () => { $("status").className = "down"; $("status").textContent = "reconnecting"; };
+}
+const saved = localStorage.getItem("last-list");
+if (saved) { state = JSON.parse(saved); render(); }
+connect();
+</script>
+</body>
+</html>

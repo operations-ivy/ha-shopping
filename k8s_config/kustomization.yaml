@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Argo CD renders this directory with Kustomize (it auto-detects this file).
+# The Deployment references the bare image `whitepatrick/ha-shopping`; the tag
+# is stamped from the single `images:` entry below, so a release bumps one line
+# here (plus the version in pyproject.toml and ha_shopping/__init__.py).
+# Argo's sync prunes: every manifest is listed here. The HA token is a
+# SealedSecret in brick-k8s-secrets (ha-shopping/), not here.
+
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - networkpolicy.yaml
+  - podmonitor.yaml
+
+images:
+  - name: whitepatrick/ha-shopping
+    newTag: 0.1.0

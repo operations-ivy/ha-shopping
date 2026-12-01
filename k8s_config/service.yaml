@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ha-shopping
+  namespace: ha-shopping
+spec:
+  selector:
+    app: ha-shopping
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
