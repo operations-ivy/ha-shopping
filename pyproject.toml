@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "ha-shopping"
-version = "0.1.0"
+version = "0.1.1"
 description = "A shopping list front end for Home Assistant's todo.shopping_list, for phones and desktops"
 authors = ["Patrick White <whitep@alumni.vcu.edu>"]
 packages = [{ include = "ha_shopping" }]
