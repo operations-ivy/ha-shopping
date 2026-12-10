@@ -14,7 +14,7 @@ files = [
 
 [[package]]
 name = "brick-observe"
-version = "0.1.1"
+version = "0.4.0"
 description = "Logs, metrics and traces the same way in every brick homelab service: one init() call"
 optional = false
 python-versions = "^3.11"
@@ -34,8 +34,9 @@ requests = {version = ">=2.31", optional = true}
 structlog = ">=24.1"
 
 [package.extras]
-all = ["flask (>=3.0)", "opentelemetry-api (>=1.30,<2.0)", "opentelemetry-exporter-otlp-proto-grpc (>=1.30,<2.0)", "opentelemetry-instrumentation-flask (>=0.51b0)", "opentelemetry-instrumentation-requests (>=0.51b0)", "opentelemetry-sdk (>=1.30,<2.0)", "prometheus-client (>=0.20)", "requests (>=2.31)"]
+all = ["confluent-kafka (>=2.3)", "flask (>=3.0)", "opentelemetry-api (>=1.30,<2.0)", "opentelemetry-exporter-otlp-proto-grpc (>=1.30,<2.0)", "opentelemetry-instrumentation-flask (>=0.51b0)", "opentelemetry-instrumentation-requests (>=0.51b0)", "opentelemetry-sdk (>=1.30,<2.0)", "prometheus-client (>=0.20)", "requests (>=2.31)"]
 flask = ["flask (>=3.0)", "opentelemetry-api (>=1.30,<2.0)", "opentelemetry-exporter-otlp-proto-grpc (>=1.30,<2.0)", "opentelemetry-instrumentation-flask (>=0.51b0)", "opentelemetry-sdk (>=1.30,<2.0)", "prometheus-client (>=0.20)"]
+kafka = ["confluent-kafka (>=2.3)"]
 metrics = ["prometheus-client (>=0.20)"]
 requests = ["opentelemetry-api (>=1.30,<2.0)", "opentelemetry-exporter-otlp-proto-grpc (>=1.30,<2.0)", "opentelemetry-instrumentation-requests (>=0.51b0)", "opentelemetry-sdk (>=1.30,<2.0)", "prometheus-client (>=0.20)", "requests (>=2.31)"]
 tracing = ["opentelemetry-api (>=1.30,<2.0)", "opentelemetry-exporter-otlp-proto-grpc (>=1.30,<2.0)", "opentelemetry-sdk (>=1.30,<2.0)"]
@@ -43,8 +44,8 @@ tracing = ["opentelemetry-api (>=1.30,<2.0)", "opentelemetry-exporter-otlp-proto
 [package.source]
 type = "git"
 url = "https://github.com/operations-ivy/brick-observe.git"
-reference = "v0.1.1"
-resolved_reference = "60cd5bd150e40cdc143dc232b1b175b77a61a7ff"
+reference = "v0.4.0"
+resolved_reference = "8cfac29f1c2e4354ac3266e9cc70318ec9c4739f"
 
 [[package]]
 name = "certifi"
@@ -1156,4 +1157,4 @@ dev = ["pytest", "setuptools"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.14"
-content-hash = "dcecd6d17e2192a51bd6a0f9997ca2d5a8af9f919cf6f7c4106e81035345bb2c"
+content-hash = "bc9e74473566c4e195640ec700858af036b237d93634993ae8ec3c4ffaec057b"
