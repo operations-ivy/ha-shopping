@@ -37,8 +37,8 @@ Retro CRT look (homelab-context `docs/theme.md`), Terminus bundled
 - Home Assistant at `http://home-assistant.home-assistant.svc.cluster.local`
   as its **Shopping** user (not an administrator, local only). The token is
   the `ha-shopping` Secret, sealed in brick-k8s-secrets (`ha-shopping/`).
-  HA uses host networking on brick2000, so the NetworkPolicy allows
-  brick2000's address on port 8123.
+  HA uses host networking, so the NetworkPolicy allows the nodes' wired
+  segment (10.77.0.0/24) on port 8123, whichever node HA is on.
 - Logs, metrics (`/metrics`, a PodMonitor) and traces through brick-observe.
   Item names are never logged or exported.
 

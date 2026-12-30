@@ -1,6 +1,6 @@
 # In: the page through Traefik, and Prometheus. Out: DNS, Home Assistant, and
-# traces to the collector. HA runs with host networking on brick2000, so it's
-# reached at brick2000's own address (the Service forwards there), not a pod.
+# traces to the collector. HA runs with host networking, so it's
+# reached at its node's own address (the Service forwards there), not a pod.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -32,7 +32,9 @@ spec:
     - {protocol: TCP, port: 53}
   - to:
     - ipBlock:
-        cidr: 192.168.1.170/32  # brick2000: Home Assistant (hostNetwork)
+        # Home Assistant is hostNetwork, so it answers from its node's own
+        # address: any node on the wired segment, wherever it runs.
+        cidr: 10.77.0.0/24
     ports:
     - {protocol: TCP, port: 8123}
   - to:
